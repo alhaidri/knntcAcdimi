@@ -15,14 +15,16 @@ export async function GET(request: Request) {
       });
     }
 
+    const ci = { contains: q, mode: 'insensitive' as const };
+
     const [writeups, courses, certifications, projects] = await Promise.all([
       db.writeUp.findMany({
         where: {
           OR: [
-            { title: { contains: q } },
-            { titleAr: { contains: q } },
-            { description: { contains: q } },
-            { descriptionAr: { contains: q } },
+            { title: ci },
+            { titleAr: ci },
+            { description: ci },
+            { descriptionAr: ci },
           ],
         },
         take: 20,
@@ -30,10 +32,10 @@ export async function GET(request: Request) {
       db.course.findMany({
         where: {
           OR: [
-            { title: { contains: q } },
-            { titleAr: { contains: q } },
-            { description: { contains: q } },
-            { descriptionAr: { contains: q } },
+            { title: ci },
+            { titleAr: ci },
+            { description: ci },
+            { descriptionAr: ci },
           ],
         },
         take: 20,
@@ -41,9 +43,9 @@ export async function GET(request: Request) {
       db.certification.findMany({
         where: {
           OR: [
-            { title: { contains: q } },
-            { titleAr: { contains: q } },
-            { issuer: { contains: q } },
+            { title: ci },
+            { titleAr: ci },
+            { issuer: ci },
           ],
         },
         take: 20,
@@ -51,10 +53,10 @@ export async function GET(request: Request) {
       db.project.findMany({
         where: {
           OR: [
-            { title: { contains: q } },
-            { titleAr: { contains: q } },
-            { description: { contains: q } },
-            { descriptionAr: { contains: q } },
+            { title: ci },
+            { titleAr: ci },
+            { description: ci },
+            { descriptionAr: ci },
           ],
         },
         take: 20,

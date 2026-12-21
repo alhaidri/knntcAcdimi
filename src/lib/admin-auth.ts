@@ -1,7 +1,38 @@
+import { createHash, createHmac, timingSafeEqual } from 'node:crypto'
+
 // Use globalThis to ensure single instance of token stores across all API routes in Next.js Turbopack
 const globalForAuth = globalThis as unknown as {
   _validTokens?: Map<string, AuthData>
   _tempTokens?: Map<string, string>
+  _revokedTokens?: Set<string>
+}
+
+function getAuthSecret(): string {
+  const raw = process.env.AUTH_SECRET || process.env.DATABASE_URL || 'kunntc-dev-secret-change-in-production'
+  return createHash('sha256').update(raw).digest('hex')
+}
+
+function signPayload(payload: object): string {
+  const encoded = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url')
+  const sig = createHmac('sha256', getAuthSecret()).update(encoded).digest('base64url')
+  return `${encoded}.${sig}`
+}
+
+function verifySignedPayload<T>(token: string): T | null {
+  const parts = token.split('.')
+  if (parts.length !== 2) return null
+  const [encoded, sig] = parts
+  const expected = createHmac('sha256', getAuthSecret()).update(encoded).digest('base64url')
+  const sigBuf = Buffer.from(sig)
+  const expectedBuf = Buffer.from(expected)
+  if (sigBuf.length !== expectedBuf.length || !timingSafeEqual(sigBuf, expectedBuf)) {
+    return null
+  }
+  try {
+    return JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8')) as T
+  } catch {
+    return null
+  }
 }
 
 // Token expiration: 24 hours in milliseconds
@@ -268,19 +299,23 @@ export function hasPermission(auth: AuthData, action: PermissionAction): boolean
   }
 }
 
+if (!globalForAuth._revokedTokens) {
+  globalForAuth._revokedTokens = new Set<string>()
+}
+const revokedTokens = globalForAuth._revokedTokens
+
 /**
- * Generate a random token string for main admin authentication.
+ * Generate a stateless signed token for main admin authentication (works on serverless).
  */
 export function generateToken(): string {
-  const array = new Uint8Array(32)
-  crypto.getRandomValues(array)
-  const token = Array.from(array, (byte) => byte.toString(16).padStart(2, '0')).join('')
-  validTokens.set(token, { timestamp: Date.now(), isAdmin: true })
+  const data: AuthData = { timestamp: Date.now(), isAdmin: true }
+  const token = signPayload(data)
+  validTokens.set(token, data)
   return token
 }
 
 /**
- * Generate a token for sub-admin authentication with role and permissions metadata.
+ * Generate a stateless signed token for sub-admin authentication with role and permissions metadata.
  */
 export function generateSubAdminToken(
   subAdminId: string,
@@ -288,21 +323,18 @@ export function generateSubAdminToken(
   courseId: string | null,
   permissions: string[] | null
 ): string {
-  const array = new Uint8Array(32)
-  crypto.getRandomValues(array)
-  const token = Array.from(array, (byte) => byte.toString(16).padStart(2, '0')).join('')
   const perms = permissions && permissions.length > 0 ? permissions : undefined
-  validTokens.set(token, { timestamp: Date.now(), isAdmin: false, subAdminId, role, courseId, permissions: perms })
+  const data: AuthData = { timestamp: Date.now(), isAdmin: false, subAdminId, role, courseId, permissions: perms }
+  const token = signPayload(data)
+  validTokens.set(token, data)
   return token
 }
 
 /**
- * Generate a temporary token for 2FA pending login.
+ * Generate a signed temporary token for 2FA pending login.
  */
 export function generateTempToken(adminId: string): string {
-  const array = new Uint8Array(32)
-  crypto.getRandomValues(array)
-  const token = Array.from(array, (byte) => byte.toString(16).padStart(2, '0')).join('')
+  const token = signPayload({ adminId, timestamp: Date.now(), purpose: '2fa' })
   tempTokens.set(token, adminId)
   setTimeout(() => {
     tempTokens.delete(token)
@@ -314,7 +346,16 @@ export function generateTempToken(adminId: string): string {
  * Verify and consume a temp token, returning the associated adminId.
  */
 export function verifyTempToken(token: string | null | undefined): string | null {
-  if (!token) return null
+  if (!token || revokedTokens.has(token)) return null
+
+  const payload = verifySignedPayload<{ adminId?: string; timestamp?: number; purpose?: string }>(token)
+  if (payload && payload.purpose === '2fa' && payload.adminId && payload.timestamp) {
+    if (Date.now() - payload.timestamp > TEMP_TOKEN_EXPIRY_MS) return null
+    revokedTokens.add(token)
+    tempTokens.delete(token)
+    return payload.adminId
+  }
+
   const adminId = tempTokens.get(token)
   if (!adminId) return null
   tempTokens.delete(token)
@@ -325,9 +366,17 @@ export function verifyTempToken(token: string | null | undefined): string | null
  * Verify if a token is valid and not expired.
  */
 export function verifyAdmin(token: string | null | undefined): AuthData | null {
-  if (!token) return null
+  if (!token || revokedTokens.has(token)) return null
 
   const now = Date.now()
+
+  // Verify stateless signed token first (survives Vercel serverless cold starts)
+  const signedData = verifySignedPayload<AuthData>(token)
+  if (signedData && typeof signedData.timestamp === 'number' && typeof signedData.isAdmin === 'boolean') {
+    if (now - signedData.timestamp > TOKEN_EXPIRY_MS) return null
+    return signedData
+  }
+
   for (const [key, data] of validTokens.entries()) {
     if (now - data.timestamp > TOKEN_EXPIRY_MS) {
       validTokens.delete(key)
@@ -357,5 +406,6 @@ export function checkAuth(request: Request): AuthData | null {
  * Revoke a token (used for logout).
  */
 export function revokeToken(token: string): void {
+  revokedTokens.add(token)
   validTokens.delete(token)
 }

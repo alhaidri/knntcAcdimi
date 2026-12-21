@@ -377,13 +377,15 @@ async function main() {
   console.log('📝 Checking admin user...')
   const existingAdmin = await prisma.admin.findFirst()
   if (!existingAdmin) {
+    const adminUsername = process.env.ADMIN_USERNAME || 'admin'
+    const adminPassword = process.env.ADMIN_PASSWORD || 'admin123'
     await prisma.admin.create({
       data: {
-        username: 'admin',
-        password: 'admin123',
+        username: adminUsername,
+        password: adminPassword,
       },
     })
-    console.log('  - Admin user created (admin/admin123)')
+    console.log(`  - Admin user created (${adminUsername})`)
   } else {
     console.log('  - Admin user already exists, skipped')
   }
