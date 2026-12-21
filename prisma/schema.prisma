@@ -1,0 +1,183 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Post {
+  id        String   @id @default(cuid())
+  title     String
+  content   String?
+  published Boolean  @default(false)
+  authorId  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model WriteUp {
+  id            String   @id @default(cuid())
+  title         String
+  titleAr       String?
+  description   String
+  descriptionAr String?
+  type          String   @default("ARTICLE")
+  date          String?
+  tags          String?
+  imageUrl      String?
+  category      String?
+  featured      Boolean  @default(false)
+  order         Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model Course {
+  id            String   @id @default(cuid())
+  title         String
+  titleAr       String?
+  description   String
+  descriptionAr String?
+  price         String   @default("FREE")
+  presenter     String?
+  company       String?
+  rating        Float?
+  students      Int?
+  certName      String?
+  imageUrl      String?
+  tags          String?
+  order         Int      @default(0)
+  published     Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  modules        CourseModule[]
+  subAdmins      SubAdmin[]
+}
+
+model CourseModule {
+  id          String  @id @default(cuid())
+  courseId    String
+  title       String
+  titleAr     String?
+  description String?
+  descriptionAr String?
+  order       Int     @default(0)
+  published   Boolean @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  course  Course  @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lessons Lesson[]
+}
+
+model Lesson {
+  id          String  @id @default(cuid())
+  moduleId    String
+  title       String
+  titleAr     String?
+  description String?
+  descriptionAr String?
+  duration    String?
+  order       Int     @default(0)
+  published   Boolean @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  module  CourseModule @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  content LessonContent[]
+}
+
+model LessonContent {
+  id        String  @id @default(cuid())
+  lessonId  String
+  type      String  @default("text")
+  content   String?
+  heading   String?
+  code      String?
+  language  String?
+  imageUrl  String?
+  linkUrl   String?
+  linkText  String?
+  order     Int     @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  lesson Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+}
+
+model Certification {
+  id        String   @id @default(cuid())
+  title     String
+  titleAr   String?
+  issuer    String?
+  date      String?
+  imageUrl  String?
+  verifyUrl String?
+  order     Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Project {
+  id            String   @id @default(cuid())
+  title         String
+  titleAr       String?
+  description   String
+  descriptionAr String?
+  link          String?
+  imageUrl      String?
+  date          String?
+  tags          String?
+  order         Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model Admin {
+  id               String  @id @default(cuid())
+  username         String  @unique
+  password         String
+  twoFactorEnabled Boolean @default(false)
+  twoFactorSecret  String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+}
+
+model SiteSettings {
+  id    String @id @default(cuid())
+  key   String @unique
+  value String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model VisitorCounter {
+  id    String   @id @default(cuid())
+  count Int      @default(235)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model SubAdmin {
+  id          String   @id @default(cuid())
+  username    String   @unique
+  password    String
+  fullName    String?
+  role        String   @default("course_editor")
+  permissions String?  // JSON array of granular permissions
+  courseId    String?
+  course      Course?  @relation(fields: [courseId], references: [id])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}

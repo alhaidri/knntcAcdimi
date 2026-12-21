@@ -1,0 +1,21 @@
+[Unit]
+Description=Kunntc Portfolio - Next.js Application
+After=network.target
+
+[Service]
+Type=simple
+User=kunntc
+WorkingDirectory=/home/kunntc/portfolio
+Environment=NODE_ENV=production
+Environment=PORT=3000
+ExecStart=/home/kunntc/.bun/bin/bun .next/standalone/server.js
+Restart=always
+RestartSec=5
+
+# Logging
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=kunntc-portfolio
+
+[Install]
+WantedBy=multi-user.target
