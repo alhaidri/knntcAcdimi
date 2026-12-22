@@ -228,6 +228,20 @@ async function main() {
       tags: 'security-fundamentals,comptia,compliance,beginner,dod-8570',
       order: 7,
     },
+    {
+      title: 'Introduction to Networks',
+      titleAr: 'مقدمة في الشبكات',
+      description: 'A foundational course covering core networking concepts, network types and devices, IP & MAC addressing, the OSI model, and essential diagnostic commands for beginners in cybersecurity.',
+      descriptionAr: 'كورس تأسيسي يشرح أساسيات شبكات الحاسوب، أنواع الشبكات وأجهزتها، عناوين IP و MAC، نموذج OSI، وأهم أوامر فحص الشبكة للمبتدئين في الأمن السيبراني.',
+      price: 'FREE',
+      presenter: 'Kunntc Academy',
+      company: 'Kunntc Academy',
+      rating: 4.9,
+      students: 0,
+      certName: 'Networking Basics',
+      tags: 'networking,osi-model,tcp-ip,ip-addressing,beginner',
+      order: 8,
+    },
   ]
 
   console.log('📝 Checking courses...')
@@ -641,6 +655,90 @@ async function main() {
     }
   } else {
     console.log('  - eJPTv2 course not found, skipped module creation')
+  }
+
+  // ============================================
+  // COURSE MODULES, LESSONS, CONTENT (Introduction to Networks)
+  // ============================================
+  console.log('📝 Checking Introduction to Networks course structure...')
+  const introNetCourse = await prisma.course.findFirst({ where: { title: 'Introduction to Networks' } })
+
+  if (introNetCourse) {
+    const existingNetModules = await prisma.courseModule.findMany({ where: { courseId: introNetCourse.id } })
+
+    if (existingNetModules.length === 0) {
+      const introNetModules = [
+        {
+          courseId: introNetCourse.id,
+          title: 'Networking Fundamentals',
+          titleAr: 'أساسيات الشبكات',
+          description: 'Core concepts, devices, addressing, and the OSI model',
+          descriptionAr: 'المفاهيم الأساسية، الأجهزة، العنونة، ونموذج OSI',
+          order: 0,
+          lessons: [
+            {
+              title: 'What is a Computer Network & Its Types',
+              titleAr: 'ما هي الشبكة وأنواعها الأساسية',
+              description: 'Learn what computer networks are, key devices like routers and switches, and common types (LAN, WAN, MAN, PAN).',
+              descriptionAr: 'تعرّف على مفهوم شبكات الحاسوب، والأجهزة الأساسية مثل الراوتر والسويتش، وأنواع الشبكات الشائعة (LAN, WAN, MAN, PAN).',
+              duration: '12:00',
+              order: 0,
+              content: [
+                { type: 'heading', heading: 'H2', content: 'ما هي شبكة الحاسوب؟ (What is a Network?)', order: 0 },
+                { type: 'text', content: 'شبكة الحاسوب هي مجموعة من جهازين أو أكثر متصلين ببعضهم البعض عبر كابلات أو لاسلكياً (Wi-Fi) بهدف تبادل البيانات ومشاركة الموارد مثل الملفات والطابعات والإنترنت.', order: 1 },
+                { type: 'heading', heading: 'H3', content: 'الأنواع الأساسية للشبكات', order: 2 },
+                { type: 'code', code: 'PAN (Personal Area Network) : شبكة شخصية مثل البلوتوث بين الهاتف والسماعة\nLAN (Local Area Network)    : شبكة محلية داخل منزل أو مكتب أو مختبر\nMAN (Metropolitan Area)     : شبكة تغطي مدينة أو حرماً جامعياً كبيراً\nWAN (Wide Area Network)     : شبكة واسعة تربط مدناً ودولاً (مثل الإنترنت)', language: 'text', order: 3 },
+                { type: 'heading', heading: 'H3', content: 'أهم أجهزة الشبكة', order: 4 },
+                { type: 'text', content: '• الموزّع (Switch): يربط الأجهزة داخل نفس الشبكة المحلية (LAN) ويوجّه البيانات باستخدام عنوان MAC.\n• الموجّه (Router): يربط بين شبكات مختلفة (مثلاً شبكتك المنزلية بالإنترنت) ويوجّه البيانات باستخدام عنوان IP.\n• نقطة الوصول (Access Point): تسمح للأجهزة اللاسلكية بالاتصال بالشبكة.\n• جدار الحماية (Firewall): يراقب حركة البيانات ويسمح أو يمنع الاتصال حسب قواعد الأمان.', order: 5 },
+                { type: 'info', content: 'نصيحة للأمن السيبراني: فهم الفرق بين Switch و Router هو الخطوة الأولى قبل تعلم الفحص بـ Nmap أو تحليل الحزم بـ Wireshark.', order: 6 },
+              ],
+            },
+            {
+              title: 'IP Addressing, MAC Addresses & OSI Model',
+              titleAr: 'عناوين IP و MAC ونموذج OSI',
+              description: 'Understand IPv4 vs MAC addresses, the 7 layers of the OSI model, and essential diagnostic commands.',
+              descriptionAr: 'افهم الفرق بين عناوين IP و MAC، وطبقات نموذج OSI السبع، وأهم أوامر فحص الشبكة العملية.',
+              duration: '15:00',
+              order: 1,
+              content: [
+                { type: 'heading', heading: 'H2', content: 'الفرق بين عنوان IP وعنوان MAC', order: 0 },
+                { type: 'text', content: 'عنوان MAC هو عنوان فيزيائي ثابت ومرتبط ببطاقة الشبكة، بينما عنوان IP هو عنوان منطقي يمكن تغييره لتحديد موقع الجهاز داخل الشبكة والوصول إليه عبر الإنترنت.', order: 1 },
+                { type: 'code', code: '# أمثلة عناوين IPv4 الخاصة (Private IP Ranges)\n10.0.0.0    - 10.255.255.255\n172.16.0.0  - 172.31.255.255\n192.168.0.0 - 192.168.255.255\n\n# مثال عنوان MAC\n00:1A:2B:3C:4D:5E', language: 'text', order: 2 },
+                { type: 'heading', heading: 'H3', content: 'طبقات نموذج OSI السبع', order: 3 },
+                { type: 'code', code: '7. Application  : HTTP, HTTPS, DNS, FTP, SSH\n6. Presentation : Encryption (TLS/SSL), Compression\n5. Session      : Managing communication sessions\n4. Transport    : TCP (reliable) & UDP (fast), Ports\n3. Network      : IP addresses & Routing\n2. Data Link    : MAC addresses & Switches\n1. Physical     : Cables, Wi-Fi signals, Bits (0s & 1s)', language: 'text', order: 4 },
+                { type: 'heading', heading: 'H3', content: 'أوامر عملية أولية لفحص الشبكة', order: 5 },
+                { type: 'code', code: '# معرفة عنوان IP للجهاز\nipconfig          # Windows\nip a              # Linux\n\n# اختبار الاتصال بجهاز أو موقع\nping 8.8.8.8\n\n# تتبع مسار الحزم\ntracert google.com      # Windows\ntraceroute google.com   # Linux\n\n# الاستعلام عن DNS\nnslookup google.com', language: 'bash', order: 6 },
+                { type: 'info', content: 'جرّب تنفيذ هذه الأوامر الآن على جهازك (Command Prompt أو Terminal) لترى عنوان IP المحلي الخاص بك ومسار اتصالك بالإنترنت.', order: 7 },
+              ],
+            },
+          ],
+        },
+      ]
+
+      for (const mod of introNetModules) {
+        const { lessons: modLessons, ...moduleData } = mod
+        const createdModule = await prisma.courseModule.create({ data: moduleData })
+
+        for (const lesson of modLessons) {
+          const { content: lessonContent, ...lessonData } = lesson
+          const createdLesson = await prisma.lesson.create({
+            data: { ...lessonData, moduleId: createdModule.id },
+          })
+
+          for (const block of lessonContent) {
+            await prisma.lessonContent.create({
+              data: { ...block, lessonId: createdLesson.id },
+            })
+          }
+        }
+      }
+
+      console.log('  - Created Introduction to Networks structure with 1 module and 2 lessons')
+    } else {
+      console.log('  - Introduction to Networks already has modules, skipped')
+    }
+  } else {
+    console.log('  - Introduction to Networks course not found, skipped module creation')
   }
 
   // ============================================
