@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { usePortfolioStore } from '@/store/usePortfolioStore';
+import { useEffect, useRef, useState } from 'react';
+import { usePortfolioStore, type ActiveSection } from '@/store/usePortfolioStore';
 import IconSidebar from '@/components/portfolio/IconSidebar';
 import SettingsPanel from '@/components/portfolio/SettingsPanel';
 import HeroSection from '@/components/portfolio/HeroSection';
@@ -24,10 +24,115 @@ import {
   Settings, Menu, X, User, Search as SearchIcon,
 } from 'lucide-react';
 
+const VALID_SECTIONS: ActiveSection[] = [
+  'home', 'writeups', 'courses', 'certifications', 'projects',
+  'library', 'contact', 'course-detail', 'admin', 'about', 'search',
+];
+
+function buildUrlFromState(section: ActiveSection, courseId: string | null, lessonId: string | null): string {
+  const params = new URLSearchParams();
+  if (section !== 'home') {
+    params.set('section', section);
+  }
+  if (section === 'course-detail' && courseId) {
+    params.set('course', courseId);
+    if (lessonId) params.set('lesson', lessonId);
+  }
+  const qs = params.toString();
+  return qs ? `/?${qs}` : '/';
+}
+
 export default function HomePage() {
-  const { activeSection, themeMode, language, fontFamily, readability, getColors, setSettingsOpen, setActiveSection } = usePortfolioStore();
+  const {
+    activeSection,
+    selectedCourseId,
+    selectedLessonId,
+    themeMode,
+    language,
+    fontFamily,
+    readability,
+    getColors,
+    setSettingsOpen,
+    setActiveSection,
+    openCourseDetail,
+  } = usePortfolioStore();
   const colors = getColors();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const urlHydratedRef = useRef(false);
+  const skipFirstSyncRef = useRef(true);
+  const isPoppingRef = useRef(false);
+  const prevUrlStateRef = useRef<{ section: ActiveSection; courseId: string | null; lessonId: string | null } | null>(null);
+
+  // Sync URL -> Store on initial load and browser Back/Forward
+  useEffect(() => {
+    const applyUrlToStore = () => {
+      const params = new URLSearchParams(window.location.search);
+      const rawSection = params.get('section') as ActiveSection | null;
+      const courseId = params.get('course');
+      const lessonId = params.get('lesson');
+
+      if (rawSection === 'course-detail' && courseId) {
+        openCourseDetail(courseId, lessonId || undefined);
+      } else if (rawSection && VALID_SECTIONS.includes(rawSection) && rawSection !== 'course-detail') {
+        setActiveSection(rawSection);
+      } else if (!rawSection && courseId) {
+        openCourseDetail(courseId, lessonId || undefined);
+      } else {
+        setActiveSection('home');
+      }
+    };
+
+    applyUrlToStore();
+    urlHydratedRef.current = true;
+
+    const onPopState = () => {
+      isPoppingRef.current = true;
+      applyUrlToStore();
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [openCourseDetail, setActiveSection]);
+
+  // Sync Store -> URL on navigation
+  useEffect(() => {
+    if (!urlHydratedRef.current) return;
+    if (skipFirstSyncRef.current) {
+      skipFirstSyncRef.current = false;
+      return;
+    }
+
+    const targetUrl = buildUrlFromState(activeSection, selectedCourseId, selectedLessonId);
+    const currentUrl = `${window.location.pathname}${window.location.search}`;
+    const prev = prevUrlStateRef.current;
+
+    prevUrlStateRef.current = {
+      section: activeSection,
+      courseId: selectedCourseId,
+      lessonId: selectedLessonId,
+    };
+
+    if (isPoppingRef.current) {
+      isPoppingRef.current = false;
+      return;
+    }
+
+    if (targetUrl === currentUrl) return;
+
+    // Replace (instead of push) when a course auto-selects its first lesson, so Back returns cleanly to Courses
+    const isAutoFirstLesson =
+      prev !== null &&
+      prev.section === 'course-detail' &&
+      activeSection === 'course-detail' &&
+      prev.courseId === selectedCourseId &&
+      prev.lessonId === null &&
+      selectedLessonId !== null;
+
+    if (isAutoFirstLesson) {
+      window.history.replaceState(null, '', targetUrl);
+    } else {
+      window.history.pushState(null, '', targetUrl);
+    }
+  }, [activeSection, selectedCourseId, selectedLessonId]);
 
   useEffect(() => {
     document.documentElement.classList.add(themeMode);

@@ -119,11 +119,15 @@ export default function CourseDetailSection() {
         const data = await r.json();
         if (cancelled) return;
         setCourseData(data);
-        // Auto-expand first module
+        // Auto-expand the module containing the selected lesson (or first module)
         if (data.modules?.length > 0) {
-          setExpandedModules(new Set([data.modules[0].id]));
-          // Auto-select first lesson if none selected
-          if (!selectedLessonId && data.modules[0].lessons?.length > 0) {
+          const activeLessonId = usePortfolioStore.getState().selectedLessonId;
+          const matchingModule = activeLessonId
+            ? data.modules.find((m: Module) => m.lessons?.some((l: Lesson) => l.id === activeLessonId))
+            : null;
+          setExpandedModules(new Set([(matchingModule || data.modules[0]).id]));
+          // Auto-select first lesson if none selected (or if selected lesson doesn't belong to this course)
+          if ((!activeLessonId || !matchingModule) && data.modules[0].lessons?.length > 0) {
             setSelectedLessonId(data.modules[0].lessons[0].id);
           }
         }
