@@ -1,5 +1,5 @@
 export interface LessonContentSeed {
-  type: 'heading' | 'text' | 'code' | 'image' | 'link' | 'quote' | 'info'
+  type: 'heading' | 'text' | 'code' | 'image' | 'link' | 'quote' | 'info' | 'deepdive'
   heading?: 'H2' | 'H3'
   content?: string
   code?: string
@@ -11,6 +11,162 @@ export interface LessonContentSeed {
 }
 
 export const SQLI_LESSON_MARKER = 'SQL Injection مع SQLMap على DVWA'
+export const SQLI_DEEPDIVE_MARKER = 'UNION-Based SQL Injection'
+
+const unionDeepDive = {
+  badge: 'شرح تفاعلي مفصل',
+  buttonLabel: 'ما هو UNION-Based SQL Injection؟',
+  buttonHint: "اضغط لتفكيك ' UNION SELECT 1,2-- - خطوة بخطوة + أمثلة بصرية + اختبار سريع",
+  title: 'فهم UNION-Based SQL Injection خطوة بخطوة',
+  expression: "' UNION SELECT 1,2-- -",
+  intro:
+    'هذا التعبير هو مثال على UNION-Based SQL Injection، وهي تقنية تستغل إمكانية دمج نتائج استعلامين باستخدام UNION. خلينا نفككه خطوة بخطوة.',
+  sections: [
+    {
+      title: '1. شرح أجزاء التعبير',
+      items: [
+        {
+          kind: 'table',
+          headers: ['الجزء', 'وظيفته'],
+          rows: [
+            ["'", 'محاولة إغلاق النص الحالي في SQL'],
+            ['UNION', 'دمج نتائج استعلامين'],
+            ['SELECT', 'استخراج قيم أو بيانات'],
+            ['1,2', 'إرجاع عمودين تجريبيين'],
+            ['--', 'بدء تعليق SQL في بعض قواعد البيانات'],
+            ['-', 'مسافة أو محرف إضافي للتعامل مع صيغة التعليق'],
+          ],
+        },
+      ],
+    },
+    {
+      title: '2. كيف يعمل UNION؟',
+      items: [
+        { kind: 'text', text: 'لنفترض أن الموقع ينفّذ الاستعلام التالي:' },
+        {
+          kind: 'code',
+          language: 'sql',
+          label: 'الاستعلام الأصلي',
+          code: `SELECT id, username
+FROM users
+WHERE username = '$username';`,
+        },
+        { kind: 'text', text: 'عندما تكون المدخلات غير محمية، قد يحاول شخص إدخال:' },
+        {
+          kind: 'code',
+          language: 'sql',
+          label: 'الإدخال (Payload)',
+          code: `' UNION SELECT 1,2-- -`,
+        },
+        { kind: 'text', text: 'فتصبح الفكرة المنطقية للاستعلام:' },
+        {
+          kind: 'code',
+          language: 'sql',
+          label: 'الاستعلام بعد الحقن',
+          code: `SELECT id, username
+FROM users
+WHERE username = ''
+
+UNION
+
+SELECT 1,2;`,
+        },
+        {
+          kind: 'list',
+          items: [
+            'الاستعلام الأول يرجع عمودين.',
+            'الاستعلام الثاني يرجع عمودين.',
+            'UNION يدمج النتائج معاً.',
+          ],
+        },
+        {
+          kind: 'merge_tables',
+          tables: [
+            {
+              title: 'الاستعلام الأول',
+              headers: ['id', 'username'],
+              rows: [
+                ['1', 'ahmed'],
+                ['2', 'ali'],
+              ],
+            },
+            {
+              title: 'الاستعلام الثاني',
+              headers: ['1', '2'],
+              rows: [['1', '2']],
+            },
+            {
+              title: 'دمج النتائج بـ UNION',
+              headers: ['id', 'username'],
+              rows: [
+                ['1', 'ahmed'],
+                ['2', 'ali'],
+                ['1', '2'],
+              ],
+              highlightLastRow: true,
+            },
+          ],
+        },
+      ],
+    },
+    {
+      title: '3. لماذا نستخدم SELECT 1,2؟',
+      items: [
+        {
+          kind: 'text',
+          text: 'لأننا نحتاج إلى معرفة عدد الأعمدة التي يعيدها الاستعلام الأصلي.',
+        },
+        {
+          kind: 'code',
+          language: 'sql',
+          label: 'أمثلة عدد الأعمدة',
+          code: `SELECT 1;       -- يرجع عموداً واحداً
+SELECT 1,2;     -- يرجع عمودين
+SELECT 1,2,3;   -- يرجع ثلاثة أعمدة`,
+        },
+        {
+          kind: 'callout',
+          tone: 'warning',
+          title: 'قاعدة مهمة',
+          text: 'يجب أن يتساوى عدد الأعمدة في الاستعلامين عند استخدام UNION، ويجب أن تكون أنواع البيانات في الأعمدة المتقابلة متوافقة.',
+        },
+      ],
+    },
+    {
+      title: '4. ماذا يحدث لو اختلف عدد الأعمدة؟',
+      items: [
+        {
+          kind: 'code',
+          language: 'sql',
+          label: 'مثال خاطئ',
+          code: `SELECT id, username
+FROM users
+
+UNION
+
+SELECT 1,2,3;`,
+        },
+        {
+          kind: 'callout',
+          tone: 'danger',
+          title: 'SQL Error',
+          text: 'لأن الاستعلام الأول يرجع عمودين (id, username)، بينما الثاني يرجع ثلاثة أعمدة (1, 2, 3).',
+        },
+      ],
+    },
+  ],
+  quiz: {
+    title: '5. اختبار فهمك',
+    question: 'إذا كان الاستعلام الأصلي التالي، فكم عدد القيم المطلوبة في استعلام UNION حتى يتوافق معه؟',
+    code: `SELECT id, username, email
+FROM users;`,
+    language: 'sql',
+    options: ['قيمة واحدة', 'قيمتان', 'ثلاث قيم', 'أربع قيم'],
+    correctIndex: 2,
+    explanation:
+      'الاستعلام الأصلي يُرجع 3 أعمدة (id, username, email)، لذلك يجب أن يُرجع استعلام UNION أيضاً 3 قيم (مثل: UNION SELECT 1,2,3-- -) حتى لا يحدث SQL Error.',
+  },
+}
 
 const blocks: Omit<LessonContentSeed, 'order'>[] = [
   // Intro & Legal Warning
@@ -187,23 +343,13 @@ if( isset( $_REQUEST[ 'id' ] ) ) {
   },
   { type: 'heading', heading: 'H3', content: 'الاختبار اليدوي أولاً' },
   {
-    type: 'code',
-    language: 'text',
-    code: `1. اختبار أساسي:
-   إدخال: 1
-   النتيجة: تظهر بيانات المستخدم رقم 1 ✓
-
-2. اختبار الاقتباس:
-   إدخال: 1'
-   النتيجة: خطأ SQL (دليل على الثغرة) ✓
-
-3. اختبار Boolean:
-   إدخال: 1' OR '1'='1
-   النتيجة: تظهر جميع المستخدمين ✓
-
-4. اختبار UNION:
-   إدخال: 1' UNION SELECT 1,2-- -
-   النتيجة: تظهر 1 و 2 ✓`,
+    type: 'text',
+    content:
+      "1. اختبار أساسي — الإدخال: 1 ← النتيجة: تظهر بيانات المستخدم رقم 1 ✓\n2. اختبار الاقتباس — الإدخال: 1' ← النتيجة: خطأ SQL (دليل على وجود الثغرة) ✓\n3. اختبار Boolean — الإدخال: 1' OR '1'='1 ← النتيجة: تظهر جميع المستخدمين ✓\n4. اختبار UNION — الإدخال: 1' UNION SELECT 1,2-- - ← النتيجة: تظهر 1 و 2 ✓",
+  },
+  {
+    type: 'deepdive',
+    content: JSON.stringify(unionDeepDive),
   },
   { type: 'heading', heading: 'H3', content: 'هجوم SQLMap على Low — الخطوة 1: اكتشاف الثغرة' },
   {

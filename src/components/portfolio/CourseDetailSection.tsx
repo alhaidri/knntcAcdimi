@@ -9,10 +9,11 @@ import {
 } from 'lucide-react';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { oneDark } from 'react-syntax-highlighter/dist/esm/styles/prism';
+import DeepDiveBlock, { type DeepDiveData } from './DeepDiveModal';
 
 interface LessonContentBlock {
   id: string;
-  type: 'text' | 'heading' | 'code' | 'image' | 'link' | 'quote' | 'info';
+  type: 'text' | 'heading' | 'code' | 'image' | 'link' | 'quote' | 'info' | 'deepdive';
   content: string | null;
   heading: string | null;
   code: string | null;
@@ -229,6 +230,7 @@ export default function CourseDetailSection() {
         return (
           <Tag
             key={key}
+            dir="auto"
             className={`${sizeClass} text-white mt-8 mb-3 ${fontFamily === 'DECORATIVE' ? 'font-mono' : ''}`}
             style={{ borderInlineStart: `3px solid ${colors.primary}`, paddingInlineStart: '12px' }}
           >
@@ -239,14 +241,14 @@ export default function CourseDetailSection() {
 
       case 'text':
         return (
-          <p key={key} className="text-[#ccc] leading-relaxed mb-4 text-sm">
+          <p key={key} dir="auto" className="text-[#ccc] leading-relaxed mb-4 text-sm whitespace-pre-line">
             {block.content}
           </p>
         );
 
       case 'code':
         return (
-          <div key={key} className="my-4 rounded-lg overflow-hidden border border-[#333]">
+          <div key={key} dir="ltr" className="my-4 rounded-lg overflow-hidden border border-[#333]">
             <div className="flex items-center justify-between px-4 py-2 bg-[#1a1a1a] border-b border-[#333]">
               <span className="text-[10px] font-mono text-[#666] uppercase tracking-wider">
                 {block.language || 'code'}
@@ -326,6 +328,7 @@ export default function CourseDetailSection() {
         return (
           <div
             key={key}
+            dir="auto"
             className="my-4 flex gap-3 p-4 rounded-lg text-sm leading-relaxed"
             style={{ backgroundColor: 'rgba(59, 130, 246, 0.08)', border: '1px solid rgba(59, 130, 246, 0.15)' }}
           >
@@ -333,6 +336,16 @@ export default function CourseDetailSection() {
             <span className="text-[#ccc]">{block.content}</span>
           </div>
         );
+
+      case 'deepdive': {
+        if (!block.content) return null;
+        try {
+          const parsed = JSON.parse(block.content) as DeepDiveData;
+          return <DeepDiveBlock key={key} data={parsed} primaryColor={colors.primary} />;
+        } catch {
+          return null;
+        }
+      }
 
       default:
         return null;
