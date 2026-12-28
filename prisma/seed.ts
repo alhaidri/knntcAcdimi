@@ -745,7 +745,8 @@ async function main() {
   if (sqliLesson) {
     const alreadyUpdated =
       sqliLesson.content.some((b) => (b.content || '').includes(SQLI_LESSON_MARKER)) &&
-      sqliLesson.content.some((b) => b.type === 'deepdive')
+      sqliLesson.content.some((b) => b.type === 'deepdive') &&
+      sqliLesson.content.some((b) => b.type === 'table')
     if (!alreadyUpdated) {
       await prisma.lesson.update({
         where: { id: sqliLesson.id },

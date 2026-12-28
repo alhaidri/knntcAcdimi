@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { oneDark } from 'react-syntax-highlighter/dist/esm/styles/prism';
+import { renderBidiInline } from '@/lib/bidi';
 
 export interface DeepDiveTable {
   title?: string;
@@ -110,7 +111,7 @@ function StyledTable({ table }: { table: DeepDiveTable }) {
     <div className="rounded-lg overflow-hidden border border-[#2b2b2b] bg-[#121212]">
       {table.title && (
         <div className="px-3 py-2 text-xs font-bold text-[#ddd] bg-[#1a1a1a] border-b border-[#2b2b2b]">
-          {table.title}
+          {renderBidiInline(table.title)}
         </div>
       )}
       <div className="overflow-x-auto">
@@ -135,8 +136,8 @@ function StyledTable({ table }: { table: DeepDiveTable }) {
                   }`}
                 >
                   {row.map((cell, cIdx) => (
-                    <td key={cIdx} className="px-3 py-2 leading-relaxed">
-                      <span dir="auto">{cell}</span>
+                    <td key={cIdx} className="px-3 py-2 leading-7">
+                      {renderBidiInline(cell)}
                     </td>
                   ))}
                 </tr>
@@ -193,9 +194,9 @@ function CalloutBox({
       style={{ backgroundColor: styles.bg, border: `1px solid ${styles.border}` }}
     >
       <Icon className="w-5 h-5 flex-shrink-0 mt-0.5" style={{ color: styles.iconColor }} />
-      <div className="space-y-1">
-        {title && <p className="font-bold text-white text-sm">{title}</p>}
-        <p className="text-[#d4d4d4]">{text}</p>
+      <div className="space-y-1 flex-1 min-w-0">
+        {title && <p className="font-bold text-white text-sm">{renderBidiInline(title)}</p>}
+        <p className="text-[#d4d4d4] leading-7">{renderBidiInline(text)}</p>
       </div>
     </div>
   );
@@ -216,7 +217,7 @@ function QuizSection({ quiz, primaryColor }: { quiz: DeepDiveQuiz; primaryColor:
         </h4>
       </div>
 
-      <p className="text-sm text-[#ddd] leading-relaxed mb-2">{quiz.question}</p>
+      <p className="text-sm text-[#ddd] leading-8 mb-2">{renderBidiInline(quiz.question)}</p>
 
       {quiz.code && <CodeBlock code={quiz.code} language={quiz.language || 'sql'} />}
 
@@ -305,7 +306,7 @@ function QuizSection({ quiz, primaryColor }: { quiz: DeepDiveQuiz; primaryColor:
             <p className={`font-bold mb-1 ${isCorrect ? 'text-emerald-300' : 'text-red-300'}`}>
               {isCorrect ? 'إجابة صحيحة! ممتاز 👏' : 'ليست الإجابة الصحيحة، جرّب مجدداً'}
             </p>
-            <p className="text-[#d4d4d4] text-xs sm:text-sm">{quiz.explanation}</p>
+            <p className="text-[#d4d4d4] text-xs sm:text-sm leading-7">{renderBidiInline(quiz.explanation)}</p>
           </div>
         </div>
       )}
@@ -355,7 +356,7 @@ export default function DeepDiveBlock({ data, primaryColor }: DeepDiveBlockProps
             </span>
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-sm font-bold text-white">{data.buttonLabel}</span>
+                <span className="text-sm font-bold text-white">{renderBidiInline(data.buttonLabel)}</span>
                 {data.badge && (
                   <span
                     className="text-[10px] font-mono px-2 py-0.5 rounded-full font-bold"
@@ -367,7 +368,7 @@ export default function DeepDiveBlock({ data, primaryColor }: DeepDiveBlockProps
               </div>
               {data.buttonHint && (
                 <p className="text-xs text-[#9a9a9a] mt-0.5 truncate sm:whitespace-normal">
-                  {data.buttonHint}
+                  {renderBidiInline(data.buttonHint)}
                 </p>
               )}
             </div>
@@ -416,7 +417,9 @@ export default function DeepDiveBlock({ data, primaryColor }: DeepDiveBlockProps
                     {data.badge || 'شرح تفاعلي مفصل'}
                   </span>
                 </div>
-                <h3 className="text-lg sm:text-xl font-bold text-white leading-snug">{data.title}</h3>
+                <h3 className="text-lg sm:text-xl font-bold text-white leading-snug">
+                  {renderBidiInline(data.title)}
+                </h3>
               </div>
 
               <button
@@ -435,7 +438,7 @@ export default function DeepDiveBlock({ data, primaryColor }: DeepDiveBlockProps
                 <CodeBlock code={data.expression} language="sql" label="PAYLOAD / EXPRESSION" />
               )}
 
-              <p className="text-sm text-[#d4d4d4] leading-relaxed">{data.intro}</p>
+              <p className="text-sm text-[#d4d4d4] leading-8">{renderBidiInline(data.intro)}</p>
 
               {data.sections.map((section, sIdx) => (
                 <div key={sIdx} className="space-y-2.5 pt-2">
@@ -443,24 +446,24 @@ export default function DeepDiveBlock({ data, primaryColor }: DeepDiveBlockProps
                     className="text-sm sm:text-base font-bold text-white"
                     style={{ borderInlineStart: `3px solid ${primaryColor}`, paddingInlineStart: '10px' }}
                   >
-                    {section.title}
+                    {renderBidiInline(section.title)}
                   </h4>
 
                   {section.items.map((item, iIdx) => {
                     switch (item.kind) {
                       case 'text':
                         return (
-                          <p key={iIdx} className="text-xs sm:text-sm text-[#ccc] leading-relaxed">
-                            {item.text}
+                          <p key={iIdx} className="text-xs sm:text-sm text-[#d4d4d4] leading-8">
+                            {renderBidiInline(item.text)}
                           </p>
                         );
 
                       case 'list':
                         return (
-                          <ul key={iIdx} className="space-y-1.5 pr-4 list-disc text-xs sm:text-sm text-[#ccc]">
+                          <ul key={iIdx} className="space-y-1.5 pr-4 list-disc text-xs sm:text-sm text-[#d4d4d4]">
                             {item.items.map((li, liIdx) => (
-                              <li key={liIdx} className="leading-relaxed">
-                                {li}
+                              <li key={liIdx} className="leading-7">
+                                {renderBidiInline(li)}
                               </li>
                             ))}
                           </ul>

@@ -10,10 +10,17 @@ import {
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { oneDark } from 'react-syntax-highlighter/dist/esm/styles/prism';
 import DeepDiveBlock, { type DeepDiveData } from './DeepDiveModal';
+import { getTextDir, renderBidiInline } from '@/lib/bidi';
+
+interface TableBlockData {
+  title?: string;
+  headers: string[];
+  rows: string[][];
+}
 
 interface LessonContentBlock {
   id: string;
-  type: 'text' | 'heading' | 'code' | 'image' | 'link' | 'quote' | 'info' | 'deepdive';
+  type: 'text' | 'heading' | 'code' | 'image' | 'link' | 'quote' | 'info' | 'table' | 'deepdive';
   content: string | null;
   heading: string | null;
   code: string | null;
@@ -227,24 +234,31 @@ export default function CourseDetailSection() {
       case 'heading': {
         const Tag = block.heading === 'H3' ? 'h3' : 'h2';
         const sizeClass = block.heading === 'H3' ? 'text-lg font-semibold' : 'text-xl font-bold';
+        const dir = getTextDir(block.content);
         return (
           <Tag
             key={key}
-            dir="auto"
-            className={`${sizeClass} text-white mt-8 mb-3 ${fontFamily === 'DECORATIVE' ? 'font-mono' : ''}`}
+            dir={dir}
+            className={`${sizeClass} text-white mt-8 mb-3 leading-snug ${dir === 'rtl' ? 'text-right' : 'text-left'} ${fontFamily === 'DECORATIVE' ? 'font-mono' : ''}`}
             style={{ borderInlineStart: `3px solid ${colors.primary}`, paddingInlineStart: '12px' }}
           >
-            {block.content}
+            {renderBidiInline(block.content || '')}
           </Tag>
         );
       }
 
-      case 'text':
+      case 'text': {
+        const dir = getTextDir(block.content);
         return (
-          <p key={key} dir="auto" className="text-[#ccc] leading-relaxed mb-4 text-sm whitespace-pre-line">
-            {block.content}
+          <p
+            key={key}
+            dir={dir}
+            className={`text-[#d4d4d4] leading-8 mb-4 text-sm whitespace-pre-line ${dir === 'rtl' ? 'text-right' : 'text-left'}`}
+          >
+            {renderBidiInline(block.content || '')}
           </p>
         );
+      }
 
       case 'code':
         return (
@@ -283,9 +297,10 @@ export default function CourseDetailSection() {
           </div>
         );
 
-      case 'image':
+      case 'image': {
+        const captionDir = getTextDir(block.content);
         return (
-          <div key={key} className="my-4">
+          <div key={key} className="my-5">
             <img
               src={block.imageUrl || ''}
               alt={block.content || 'Lesson image'}
@@ -293,10 +308,16 @@ export default function CourseDetailSection() {
               loading="lazy"
             />
             {block.content && (
-              <p className="text-xs text-[#666] mt-2 italic">{block.content}</p>
+              <p
+                dir={captionDir}
+                className={`text-xs text-[#9a9a9a] mt-2 leading-relaxed ${captionDir === 'rtl' ? 'text-right' : 'text-left'}`}
+              >
+                {renderBidiInline(block.content)}
+              </p>
             )}
           </div>
         );
+      }
 
       case 'link':
         return (
@@ -313,29 +334,87 @@ export default function CourseDetailSection() {
           </a>
         );
 
-      case 'quote':
+      case 'quote': {
+        const dir = getTextDir(block.content);
         return (
           <blockquote
             key={key}
-            className="my-4 py-3 px-4 rounded-r-lg bg-[#161616] border-l-4 italic text-[#ccc] text-sm leading-relaxed"
-            style={{ borderLeftColor: colors.primary, borderRadius: isRTL ? '8px 0 0 8px' : '0 8px 8px 0' }}
+            dir={dir}
+            className={`my-4 py-3 px-4 rounded-lg bg-[#161616] italic text-[#d4d4d4] text-sm leading-8 whitespace-pre-line ${dir === 'rtl' ? 'text-right' : 'text-left'}`}
+            style={{ borderInlineStart: `4px solid ${colors.primary}` }}
           >
-            {block.content}
+            {renderBidiInline(block.content || '')}
           </blockquote>
         );
+      }
 
-      case 'info':
+      case 'info': {
+        const dir = getTextDir(block.content);
         return (
           <div
             key={key}
-            dir="auto"
-            className="my-4 flex gap-3 p-4 rounded-lg text-sm leading-relaxed"
-            style={{ backgroundColor: 'rgba(59, 130, 246, 0.08)', border: '1px solid rgba(59, 130, 246, 0.15)' }}
+            dir={dir}
+            className={`my-4 flex gap-3 p-4 rounded-lg text-sm leading-8 ${dir === 'rtl' ? 'text-right' : 'text-left'}`}
+            style={{ backgroundColor: 'rgba(59, 130, 246, 0.08)', border: '1px solid rgba(59, 130, 246, 0.22)' }}
           >
-            <Info className="w-5 h-5 flex-shrink-0 mt-0.5" style={{ color: '#3b82f6' }} />
-            <span className="text-[#ccc]">{block.content}</span>
+            <Info className="w-5 h-5 flex-shrink-0 mt-1.5" style={{ color: '#60a5fa' }} />
+            <div className="text-[#d4d4d4] whitespace-pre-line flex-1 min-w-0">
+              {renderBidiInline(block.content || '')}
+            </div>
           </div>
         );
+      }
+
+      case 'table': {
+        if (!block.content) return null;
+        try {
+          const table = JSON.parse(block.content) as TableBlockData;
+          const dir = getTextDir(table.title || table.headers.join(' '));
+          return (
+            <div
+              key={key}
+              dir={dir}
+              className="my-5 rounded-xl overflow-hidden border border-[#2c2c2c] bg-[#121212]"
+            >
+              {table.title && (
+                <div
+                  className={`px-4 py-2.5 text-xs sm:text-sm font-bold text-white bg-[#1a1a1a] border-b border-[#2a2a2a] ${
+                    dir === 'rtl' ? 'text-right' : 'text-left'
+                  }`}
+                >
+                  {renderBidiInline(table.title)}
+                </div>
+              )}
+              <div className="overflow-x-auto">
+                <table className={`w-full text-xs sm:text-sm border-collapse ${dir === 'rtl' ? 'text-right' : 'text-left'}`}>
+                  <thead>
+                    <tr className="bg-[#181818] border-b border-[#2a2a2a]">
+                      {table.headers.map((h, hi) => (
+                        <th key={hi} className="px-4 py-2.5 font-bold text-white whitespace-nowrap">
+                          {renderBidiInline(h)}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {table.rows.map((row, ri) => (
+                      <tr key={ri} className="border-b border-[#222] last:border-b-0 hover:bg-white/[0.02] transition-colors">
+                        {row.map((cell, ci) => (
+                          <td key={ci} className="px-4 py-2.5 text-[#d4d4d4] leading-7 align-top">
+                            {renderBidiInline(cell)}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          );
+        } catch {
+          return null;
+        }
+      }
 
       case 'deepdive': {
         if (!block.content) return null;
