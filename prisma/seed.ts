@@ -1,4 +1,5 @@
 import { PrismaClient } from '@prisma/client'
+import { SQLI_LESSON_MARKER, sqliLessonContent } from './sqli-lesson-content'
 
 const prisma = new PrismaClient()
 
@@ -583,20 +584,12 @@ async function main() {
           lessons: [
             {
               title: 'SQL Injection Attacks',
-              titleAr: 'هجمات حقن SQL',
-              description: 'Exploiting SQL injection vulnerabilities for data extraction',
-              descriptionAr: 'استغلال ثغرات حقن SQL لاستخراج البيانات',
-              duration: '22:00',
+              titleAr: 'هجمات حقن SQL باستخدام SQLMap على DVWA',
+              description: 'Comprehensive practical guide to SQL Injection with SQLMap on DVWA (Low, Medium, High), tamper scripts, troubleshooting, and prevention.',
+              descriptionAr: 'دليل عملي شامل حول ثغرة SQL Injection وأداة SQLMap على بيئة DVWA (المستويات Low و Medium و High)، مع سكربتات Tamper وسيناريوهات عملية وطرق الحماية.',
+              duration: '45:00',
               order: 0,
-              content: [
-                { type: 'heading', heading: 'H2', content: 'SQL Injection Fundamentals', order: 0 },
-                { type: 'text', content: 'SQL Injection (SQLi) is one of the most dangerous and common web application vulnerabilities. It occurs when user input is improperly sanitized before being included in SQL queries.', order: 1 },
-                { type: 'heading', heading: 'H3', content: 'Types of SQL Injection', order: 2 },
-                { type: 'code', code: '# 1. Error-Based SQLi\n# Input: 1\' OR 1=1 --\n# Query becomes: SELECT * FROM users WHERE id = 1\' OR 1=1 --\n\n# 2. Union-Based SQLi\n# Input: 1\' UNION SELECT username, password FROM users --\n\n# 3. Blind SQLi (Boolean)\n# Input: 1\' AND 1=1 --  (true)\n# Input: 1\' AND 1=2 --  (false)', language: 'sql', order: 3 },
-                { type: 'heading', heading: 'H3', content: 'Automated SQL Injection with SQLMap', order: 4 },
-                { type: 'code', code: '# Basic SQLMap usage\nsqlmap -u "http://target.com/page?id=1" --dbs\n\n# Extract tables from a specific database\nsqlmap -u "http://target.com/page?id=1" -D dbname --tables\n\n# Dump all data from a table\nsqlmap -u "http://target.com/page?id=1" -D dbname -T users --dump', language: 'bash', order: 5 },
-                { type: 'link', linkUrl: 'https://portswigger.net/web-security/sql-injection', linkText: 'PortSwigger SQL Injection Guide', order: 6 },
-              ],
+              content: sqliLessonContent,
             },
             {
               title: 'Cross-Site Scripting (XSS)',
@@ -739,6 +732,44 @@ async function main() {
     }
   } else {
     console.log('  - Introduction to Networks course not found, skipped module creation')
+  }
+
+  // ============================================
+  // SYNC SQL INJECTION LESSON (updates existing lesson once)
+  // ============================================
+  console.log('📝 Checking SQL Injection Attacks lesson content...')
+  const sqliLesson = await prisma.lesson.findFirst({
+    where: { title: 'SQL Injection Attacks' },
+    include: { content: true },
+  })
+  if (sqliLesson) {
+    const alreadyUpdated = sqliLesson.content.some((b) =>
+      (b.content || '').includes(SQLI_LESSON_MARKER)
+    )
+    if (!alreadyUpdated) {
+      await prisma.lesson.update({
+        where: { id: sqliLesson.id },
+        data: {
+          titleAr: 'هجمات حقن SQL باستخدام SQLMap على DVWA',
+          description:
+            'Comprehensive practical guide to SQL Injection with SQLMap on DVWA (Low, Medium, High), tamper scripts, troubleshooting, and prevention.',
+          descriptionAr:
+            'دليل عملي شامل حول ثغرة SQL Injection وأداة SQLMap على بيئة DVWA (المستويات Low و Medium و High)، مع سكربتات Tamper وسيناريوهات عملية وطرق الحماية.',
+          duration: '45:00',
+        },
+      })
+      await prisma.lessonContent.deleteMany({ where: { lessonId: sqliLesson.id } })
+      for (const block of sqliLessonContent) {
+        await prisma.lessonContent.create({
+          data: { ...block, lessonId: sqliLesson.id },
+        })
+      }
+      console.log(`  - Updated SQL Injection Attacks lesson (${sqliLessonContent.length} blocks)`)
+    } else {
+      console.log('  - SQL Injection Attacks already updated, skipped')
+    }
+  } else {
+    console.log('  - SQL Injection Attacks lesson not found, skipped')
   }
 
   // ============================================
