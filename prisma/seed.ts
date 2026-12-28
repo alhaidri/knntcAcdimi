@@ -743,7 +743,11 @@ async function main() {
     include: { content: true },
   })
   if (sqliLesson) {
+    const hasRawBackticks = sqliLesson.content.some(
+      (b) => b.type !== 'code' && (b.content || '').includes('`')
+    )
     const alreadyUpdated =
+      !hasRawBackticks &&
       sqliLesson.content.some((b) => (b.content || '').includes(SQLI_LESSON_MARKER)) &&
       sqliLesson.content.some((b) => b.type === 'deepdive') &&
       sqliLesson.content.some((b) => b.type === 'table')
