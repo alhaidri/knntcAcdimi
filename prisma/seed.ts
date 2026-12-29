@@ -1,5 +1,9 @@
 import { PrismaClient } from '@prisma/client'
 import { SQLI_LESSON_MARKER, sqliLessonContent } from './sqli-lesson-content'
+import {
+  cptsAgreementsLessonContent,
+  cptsInfoGatheringLessonContent,
+} from './cpts-lessons-content'
 
 const prisma = new PrismaClient()
 
@@ -775,6 +779,79 @@ async function main() {
     }
   } else {
     console.log('  - SQL Injection Attacks lesson not found, skipped')
+  }
+
+  // ============================================
+  // COURSE MODULES, LESSONS, CONTENT (CPTS)
+  // ============================================
+  console.log('📝 Checking CPTS course structure...')
+  const cptsCourse = await prisma.course.findFirst({
+    where: { title: 'CPTS - Certified Penetration Testing Specialist' },
+  })
+
+  if (cptsCourse) {
+    const existingCptsModules = await prisma.courseModule.findMany({
+      where: { courseId: cptsCourse.id },
+    })
+
+    if (existingCptsModules.length === 0) {
+      const cptsModule = await prisma.courseModule.create({
+        data: {
+          courseId: cptsCourse.id,
+          title: 'Engagement & Information Gathering',
+          titleAr: 'الاتفاقيات وجمع المعلومات',
+          description:
+            'Legal agreements, compliance, rules of engagement, and passive/active information gathering methodologies.',
+          descriptionAr:
+            'الاتفاقيات القانونية والامتثال وقواعد الاشتباك، ثم منهجية جمع المعلومات (Information Gathering).',
+          order: 0,
+        },
+      })
+
+      const lesson1 = await prisma.lesson.create({
+        data: {
+          moduleId: cptsModule.id,
+          title: 'Introduction to Agreements & Compliance',
+          titleAr: 'مقدمة في الاتفاقيات والامتثالات',
+          description:
+            'Understanding penetration testing authorization, NDA, MSA, SoW, Rules of Engagement (RoE), and compliance frameworks.',
+          descriptionAr:
+            'فهم الأساس القانوني لاختبار الاختراق: اتفاقية عدم الإفصاح (NDA)، نطاق العمل (SoW)، قواعد الاشتباك (RoE)، وأهم معايير الامتثال.',
+          duration: '20:00',
+          order: 0,
+        },
+      })
+      for (const block of cptsAgreementsLessonContent) {
+        await prisma.lessonContent.create({
+          data: { ...block, lessonId: lesson1.id },
+        })
+      }
+
+      const lesson2 = await prisma.lesson.create({
+        data: {
+          moduleId: cptsModule.id,
+          title: 'Information Gathering & OSINT',
+          titleAr: 'جمع المعلومات والاستطلاع (Information Gathering)',
+          description:
+            'Practical lecture covering Email OSINT, OSRFramework, ddgr, Shodan, Wayback Machine, SpiderFoot, theHarvester, DNS & Zone Transfer, ZoomEye, Google Dorks, exposed consoles, and defensive hardening.',
+          descriptionAr:
+            'محاضرة عملية شاملة في جمع المعلومات: Email OSINT، أداة OSRFramework، دليل ddgr التفاعلي، Shodan، Wayback Machine، SpiderFoot، theHarvester، DNS و Zone Transfer، ZoomEye، Google Dorks، والخلاصة الدفاعية وتوثيق النتائج.',
+          duration: '50:00',
+          order: 1,
+        },
+      })
+      for (const block of cptsInfoGatheringLessonContent) {
+        await prisma.lessonContent.create({
+          data: { ...block, lessonId: lesson2.id },
+        })
+      }
+
+      console.log('  - Created CPTS module with 2 lessons')
+    } else {
+      console.log('  - CPTS already has modules, skipped')
+    }
+  } else {
+    console.log('  - CPTS course not found, skipped module creation')
   }
 
   // ============================================
