@@ -15,6 +15,32 @@ async function main() {
   // ============================================
   const writeUps = [
     {
+      title: 'OSINT & Passive Reconnaissance: Mapping a Target Without Touching It',
+      titleAr: 'الاستطلاع السلبي وجمع المعلومات المفتوحة (OSINT): كيف تفهم الهدف قبل الفحص',
+      description: 'A practical overview of Open Source Intelligence (OSINT) and passive reconnaissance techniques. Learn how security professionals combine Google Dorks, Shodan, Censys, Wayback Machine, WHOIS, DNS records, and tools like theHarvester and SpiderFoot to map an organization’s public footprint legally without sending a single intrusive packet.',
+      descriptionAr: 'دليل عملي لأساسيات جمع المعلومات من المصادر المفتوحة (OSINT) والاستطلاع السلبي. تعرّف على كيف يجمع مختبرو الاختراق المؤشرات العامة عبر Google Dorks و Shodan و Wayback Machine و WHOIS وسجلات DNS وأدوات مثل theHarvester و SpiderFoot لبناء صورة أولية عن الهدف بشكل قانوني ودون إرسال حزم فحص مباشرة.',
+      type: 'ARTICLE',
+      date: '2026-12-29',
+      tags: 'osint,reconnaissance,shodan,dns,google-dorks,passive-recon',
+      category: 'OFFENSIVE',
+      featured: true,
+      imageUrl: null,
+      order: 0,
+    },
+    {
+      title: 'Phishing Attacks Explained: Detecting & Defending Against Social Engineering',
+      titleAr: 'التصيد الإلكتروني (Phishing): كيف تكتشف الهجمات وتحمي نفسك ومؤسستك',
+      description: 'Understand the most common phishing vectors including spear phishing, credential harvesting, lookalike domains, and malicious attachments. Includes a practical checklist for inspecting email headers, verifying links safely, and strengthening defenses with MFA, SPF, DKIM, and DMARC policies.',
+      descriptionAr: 'تعرّف على أشهر أساليب التصيد الإلكتروني مثل التصيد الموجه (Spear Phishing)، وسرقة بيانات الدخول، والنطاقات المشابهة، والمرفقات الضارة. يتضمن المقال قائمة تحقق عملية لفحص رؤوس الرسائل (Headers) والتحقق من الروابط بأمان، وطرق تعزيز الحماية باستخدام MFA وسياسات SPF و DKIM و DMARC.',
+      type: 'TUTORIAL',
+      date: '2026-12-29',
+      tags: 'phishing,social-engineering,email-security,spf,dkim,dmarc,awareness',
+      category: 'DEFENSIVE',
+      featured: true,
+      imageUrl: null,
+      order: 0,
+    },
+    {
       title: 'Kerberoasting Attack: Extracting Service Account Hashes from Active Directory',
       titleAr: 'هجوم كيربيرواستينغ: استخراج تجزئات حسابات الخدمة من Active Directory',
       description: 'A deep dive into Kerberoasting, an attack technique that exploits Kerberos TGS tickets to extract service account password hashes. This guide covers the theory behind Kerberos authentication, identifying vulnerable service accounts, requesting TGS tickets using tools like Rubeus and GetUserSPNs.py, and cracking the hashes offline using Hashcat. Includes detection strategies and mitigation techniques for defenders.',
